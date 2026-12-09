@@ -19,7 +19,7 @@ def powmod_sm(base: int, exponent: int, modulus: int) -> int:
     result = 1 % modulus
     base %= modulus
     while exponent > 0:
-        if exponent % 2 == 0:
+        if exponent % 2 == 1:
             result = (result * base) % modulus
         base = (base * base) % modulus
         exponent //= 2
