@@ -1,6 +1,5 @@
-#to run type "python3 "Square_&_Multiply.py" into the vs code terminal make sure to change paths to do it vscode
+#to run type python3 "Square_&_Multiply.py" in the terminal (keep the quotes because of the &)
 #or just hit run on the top left then start debugging and select python file
-from email import message
 import random, time
 
 
@@ -27,66 +26,57 @@ def powmod_sm(base: int, exponent: int, modulus: int) -> int:
     return result
 
 
-# ---------- Person B (Kendrik): naive method and benchmarks ----------
+# ---------- Person B (Kendrik): slow method, answer check, and timing ----------
 def powmod_naive(base, exponent, modulus):
-    """Slow: multiply base by itself `exponent` times -> O(b), about 2^k."""
+    """Slow: multiply once for every step of the exponent."""
     result = 1 % modulus
     for _ in range(exponent):
         result = result * base % modulus
     return result
 
 def fast_multiplications(exponent):
-    """Multiplications powmod_sm does: 1 squaring per bit + 1 multiply per 1-bit."""
+    """How many multiplications powmod_sm does: bits + number of 1-bits."""
     return exponent.bit_length() + bin(exponent).count("1")
 
-def timed(powmod, base, exponent, modulus):
-    start = time.perf_counter()
-    result = powmod(base, exponent, modulus)
-    elapsed_ms = round((time.perf_counter() - start) * 1000, 3)
-    assert result == pow(base, exponent, modulus)    # check vs. Python's built-in
-    return elapsed_ms
+def random_numbers(bits):
+    """base, exponent, modulus, each with exactly `bits` bits."""
+    top_bit = 1 << bits - 1
+    return [random.getrandbits(bits) | top_bit for _ in range(3)]
+
+def check(method, bits, cases):
+    """Return how many answers differ from Python's pow()."""
+    wrong = 0
+    for _ in range(cases):
+        base, exponent, modulus = random_numbers(bits)
+        if method(base, exponent, modulus) != pow(base, exponent, modulus):
+            wrong += 1
+    return wrong
+
+def average(method, count, bits, repeats=30):
+    """Average (multiplications, milliseconds) over `repeats` random inputs."""
+    total_mults = 0
+    total_seconds = 0
+    for _ in range(repeats):
+        base, exponent, modulus = random_numbers(bits)
+        start = time.perf_counter()
+        method(base, exponent, modulus)
+        total_seconds += time.perf_counter() - start
+        total_mults += count(exponent)
+    return round(total_mults / repeats, 1), round(total_seconds / repeats * 1000, 4)
+
 
 random.seed(12345)
-print("bits | slow mults, ms | fast mults, ms")
-for bit_length in [8, 12, 16, 20]:                   # small: slow still finishes
-    top_bit = 1 << bit_length - 1
-    base, exponent, modulus = [random.getrandbits(bit_length) | top_bit for _ in range(3)]
-    print(bit_length,
-          (exponent, timed(powmod_naive, base, exponent, modulus)),
-          (fast_multiplications(exponent), timed(powmod_sm, base, exponent, modulus)))
 
-print("\nbits | fast mults, ms")
-for bit_length in [512, 1024, 2048]:                 # huge: slow would never finish
-    top_bit = 1 << bit_length - 1
-    base, exponent, modulus = [random.getrandbits(bit_length) | top_bit for _ in range(3)]
-    print(bit_length, (fast_multiplications(exponent), timed(powmod_sm, base, exponent, modulus)))
+print("WRONG ANSWERS  (bits: slow out of 200, fast out of 1000)")
+for bits in [8, 12, 16, 20]:
+    print(bits, check(powmod_naive, bits, 200), check(powmod_sm, bits, 1000))
+for bits in [512, 1024, 2048, 4096]:
+    print(bits, "fast only, out of 100:", check(powmod_sm, bits, 100))
 
-# ---------- Person C (Nouhalia) ----------
+print("\nSLOW vs FAST  (bits: (mults, ms), average of 30 runs)")
+for bits in [8, 12, 16, 20]:
+    print(bits, average(powmod_naive, lambda e: e, bits), average(powmod_sm, fast_multiplications, bits))
 
-def powmod_sm(base, exponent, modulus):
-    result = 1 % modulus
-    base %= modulus
-
-    while exponent > 0:
-        if exponent % 2 == 1:
-            result = (result * base) % modulus
-
-        base = (base * base) % modulus
-        exponent //= 2
-
-    return result
-print("\nRSA demonstration:")
-message = 65
-e = 17
-d = 2753
-n = 3233
-
-encrypted = powmod_sm(message, e, n)
-decrypted = powmod_sm(encrypted, d, n)
-
-print("Original message:", message)
-print("Encrypted message:", encrypted)
-print("Decrypted message:", decrypted)
-
-assert decrypted == message
-print("RSA demonstration successful!")
+print("\nFAST ONLY, BIG NUMBERS  (bits: (mults, ms))")
+for bits in [512, 1024, 2048, 4096]:
+    print(bits, average(powmod_sm, fast_multiplications, bits))
