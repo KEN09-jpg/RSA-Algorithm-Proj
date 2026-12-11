@@ -1,5 +1,6 @@
 #to run type "python3 "Square_&_Multiply.py" into the vs code terminal make sure to change paths to do it vscode
 #or just hit run on the top left then start debugging and select python file
+from email import message
 import random, time
 
 
@@ -59,3 +60,33 @@ for bit_length in [512, 1024, 2048]:                 # huge: slow would never fi
     top_bit = 1 << bit_length - 1
     base, exponent, modulus = [random.getrandbits(bit_length) | top_bit for _ in range(3)]
     print(bit_length, (fast_multiplications(exponent), timed(powmod_sm, base, exponent, modulus)))
+
+# ---------- Person C (Nouhalia) ----------
+
+def powmod_sm(base, exponent, modulus):
+    result = 1 % modulus
+    base %= modulus
+
+    while exponent > 0:
+        if exponent % 2 == 1:
+            result = (result * base) % modulus
+
+        base = (base * base) % modulus
+        exponent //= 2
+
+    return result
+print("\nRSA demonstration:")
+message = 65
+e = 17
+d = 2753
+n = 3233
+
+encrypted = powmod_sm(message, e, n)
+decrypted = powmod_sm(encrypted, d, n)
+
+print("Original message:", message)
+print("Encrypted message:", encrypted)
+print("Decrypted message:", decrypted)
+
+assert decrypted == message
+print("RSA demonstration successful!")
